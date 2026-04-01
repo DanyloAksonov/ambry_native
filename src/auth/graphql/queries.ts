@@ -1,6 +1,6 @@
-import {gql} from '@apollo/client/core';
+import {gql} from '@gql';
 
-export const ME_QUERY = gql`
+export const ME_QUERY = gql(`
   query Me {
     me {
       id
@@ -9,4 +9,4 @@ export const ME_QUERY = gql`
       photo
     }
   }
-`;
+`);

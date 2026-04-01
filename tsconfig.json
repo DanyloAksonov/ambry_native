@@ -17,7 +17,9 @@
       "@store": ["src/store"],
       "@store/*": ["src/store/*"],
       "@user": ["src/user"],
-      "@user/*": ["src/user/*"]
+      "@user/*": ["src/user/*"],
+      "@gql": ["src/gql"],
+      "@gql/*": ["src/gql/*"]
     }
   },
   "include": ["**/*.ts", "**/*.tsx"],

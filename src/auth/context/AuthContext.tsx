@@ -6,7 +6,6 @@ import React, {
   useState,
 } from 'react';
 import {AuthContextValue, AuthState} from '@auth/types/auth.types';
-import {AuthenticatedUser} from '@user/types/user.types';
 import {
   configureGoogleSignIn,
   signInWithGoogle,
@@ -16,17 +15,6 @@ import {GOOGLE_AUTH_MUTATION} from '@auth/graphql/mutations';
 import {ME_QUERY} from '@auth/graphql/queries';
 import {apolloClient} from '@common/api/apolloClient';
 import {tokenStorage} from '@common/api/tokenStorage';
-
-interface GoogleAuthData {
-  googleAuth: {
-    accessToken: string;
-    user: AuthenticatedUser;
-  };
-}
-
-interface MeData {
-  me: AuthenticatedUser;
-}
 
 const initialState: AuthState = {
   user: null,
@@ -49,13 +37,8 @@ export function AuthProvider({children}: {children: React.ReactNode}) {
           setState({user: null, loading: false, error: null});
           return;
         }
-        const {data: meData} = await apolloClient.query<MeData>({
-          query: ME_QUERY,
-        });
-        if (!meData) {
-          throw new Error('Failed to restore session');
-        }
-        setState({user: meData.me, loading: false, error: null});
+        const {data} = await apolloClient.query({query: ME_QUERY});
+        setState({user: data!.me, loading: false, error: null});
       } catch {
         await tokenStorage.remove();
         setState({user: null, loading: false, error: null});
@@ -68,9 +51,9 @@ export function AuthProvider({children}: {children: React.ReactNode}) {
   const signIn = useCallback(async () => {
     setState(prev => ({...prev, loading: true, error: null}));
     try {
-      const {idToken} = await signInWithGoogle();
+      const idToken = await signInWithGoogle();
 
-      const {data} = await apolloClient.mutate<GoogleAuthData>({
+      const {data} = await apolloClient.mutate({
         mutation: GOOGLE_AUTH_MUTATION,
         variables: {input: {idToken}},
       });

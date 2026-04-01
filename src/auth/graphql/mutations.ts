@@ -1,6 +1,6 @@
-import {gql} from '@apollo/client/core';
+import {gql} from '@gql';
 
-export const GOOGLE_AUTH_MUTATION = gql`
+export const GOOGLE_AUTH_MUTATION = gql(`
   mutation GoogleAuth($input: GoogleAuthInput!) {
     googleAuth(input: $input) {
       accessToken
@@ -12,4 +12,4 @@ export const GOOGLE_AUTH_MUTATION = gql`
       }
     }
   }
-`;
+`);

@@ -3,7 +3,6 @@ import {
   statusCodes,
 } from '@react-native-google-signin/google-signin';
 import { GOOGLE_IOS_CLIENT_ID, GOOGLE_WEB_CLIENT_ID } from '@env';
-import {GoogleAuthUser} from '@user/types/user.types';
 
 export function configureGoogleSignIn(): void {
   console.log({
@@ -17,29 +16,16 @@ export function configureGoogleSignIn(): void {
   });
 }
 
-export async function signInWithGoogle(): Promise<{
-  user: GoogleAuthUser;
-  idToken: string;
-}> {
+export async function signInWithGoogle(): Promise<string> {
   await GoogleSignin.hasPlayServices();
   const response = await GoogleSignin.signIn();
 
-  const userInfo = response.data?.user;
   const idToken = response.data?.idToken;
-
-  if (!userInfo || !idToken) {
-    throw new Error('No user info or ID token returned from Google Sign-In');
+  if (!idToken) {
+    throw new Error('No ID token returned from Google Sign-In');
   }
 
-  return {
-    user: {
-      id: userInfo.id,
-      email: userInfo.email,
-      name: userInfo.name ?? null,
-      photo: userInfo.photo ?? null,
-    },
-    idToken,
-  };
+  return idToken;
 }
 
 export async function signOutGoogle(): Promise<void> {

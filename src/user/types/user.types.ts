@@ -1,3 +1,5 @@
+import type {MeQuery} from '@gql/graphql';
+
 export interface GoogleAuthUser {
   id: string;
   email: string;
@@ -5,9 +7,4 @@ export interface GoogleAuthUser {
   photo: string | null;
 }
 
-export interface AuthenticatedUser {
-  id: string;
-  email: string;
-  name: string | null;
-  photo: string | null;
-}
+export type AuthenticatedUser = MeQuery['me'];
