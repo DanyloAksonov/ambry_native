@@ -1,12 +1,7 @@
-export interface AuthUser {
-  id: string;
-  email: string;
-  name: string | null;
-  photo: string | null;
-}
+import {AuthenticatedUser} from '@user/types/user.types';
 
 export interface AuthState {
-  user: AuthUser | null;
+  user: AuthenticatedUser | null;
   loading: boolean;
   error: string | null;
 }

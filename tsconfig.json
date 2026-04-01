@@ -15,7 +15,9 @@
       "@screens": ["src/screens"],
       "@screens/*": ["src/screens/*"],
       "@store": ["src/store"],
-      "@store/*": ["src/store/*"]
+      "@store/*": ["src/store/*"],
+      "@user": ["src/user"],
+      "@user/*": ["src/user/*"]
     }
   },
   "include": ["**/*.ts", "**/*.tsx"],

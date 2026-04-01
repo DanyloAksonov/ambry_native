@@ -5,16 +5,32 @@ import React, {
   useMemo,
   useState,
 } from 'react';
-import {AuthContextValue, AuthState, AuthUser} from '@auth/types/auth.types';
+import {AuthContextValue, AuthState} from '@auth/types/auth.types';
+import {AuthenticatedUser} from '@user/types/user.types';
 import {
   configureGoogleSignIn,
   signInWithGoogle,
   signOutGoogle,
 } from '@auth/services/googleAuth';
+import {GOOGLE_AUTH_MUTATION} from '@auth/graphql/mutations';
+import {ME_QUERY} from '@auth/graphql/queries';
+import {apolloClient} from '@common/api/apolloClient';
+import {tokenStorage} from '@common/api/tokenStorage';
+
+interface GoogleAuthData {
+  googleAuth: {
+    accessToken: string;
+    user: AuthenticatedUser;
+  };
+}
+
+interface MeData {
+  me: AuthenticatedUser;
+}
 
 const initialState: AuthState = {
   user: null,
-  loading: false,
+  loading: true,
   error: null,
 };
 
@@ -25,12 +41,46 @@ export function AuthProvider({children}: {children: React.ReactNode}) {
 
   useEffect(() => {
     configureGoogleSignIn();
+
+    async function restoreSession() {
+      try {
+        const token = await tokenStorage.get();
+        if (!token) {
+          setState({user: null, loading: false, error: null});
+          return;
+        }
+        const {data: meData} = await apolloClient.query<MeData>({
+          query: ME_QUERY,
+        });
+        if (!meData) {
+          throw new Error('Failed to restore session');
+        }
+        setState({user: meData.me, loading: false, error: null});
+      } catch {
+        await tokenStorage.remove();
+        setState({user: null, loading: false, error: null});
+      }
+    }
+
+    restoreSession();
   }, []);
 
   const signIn = useCallback(async () => {
     setState(prev => ({...prev, loading: true, error: null}));
     try {
-      const user: AuthUser = await signInWithGoogle();
+      const {idToken} = await signInWithGoogle();
+
+      const {data} = await apolloClient.mutate<GoogleAuthData>({
+        mutation: GOOGLE_AUTH_MUTATION,
+        variables: {input: {idToken}},
+      });
+
+      if (!data) {
+        throw new Error('No data returned from googleAuth mutation');
+      }
+
+      const {accessToken, user} = data.googleAuth;
+      await tokenStorage.set(accessToken);
       setState({user, loading: false, error: null});
     } catch (err: unknown) {
       const message =
@@ -43,6 +93,7 @@ export function AuthProvider({children}: {children: React.ReactNode}) {
     setState(prev => ({...prev, loading: true, error: null}));
     try {
       await signOutGoogle();
+      await tokenStorage.remove();
       setState({user: null, loading: false, error: null});
     } catch (err: unknown) {
       const message =
