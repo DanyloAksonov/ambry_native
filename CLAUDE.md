@@ -26,27 +26,26 @@ npm test
 ## Stack
 
 - React Native 0.84.1
-- TypeScript
+- TypeScript (strict mode)
 - Jest
-- Redux Toolkit — global state
-- React Navigation — routing
-- @react-native-google-signin/google-signin — authentication
-- react-native-dotenv — env vars via @env
+- React Navigation v7 — routing
 - Apollo Client 4 — GraphQL API layer
 - @react-native-async-storage/async-storage — JWT token persistence
+- @react-native-google-signin/google-signin — Google Sign-In SDK
+- react-native-dotenv — env vars via `@env`
 - react-i18next + i18next — internationalisation
 
 ## Architecture
 
 ### Modules
 
-Source code lives in `src/` and is organised into modules. Each module represents an entity (business or technical) and typically contains: `components/`, `screens/`, `store/`, `types/`, `contexts/`, `hooks/`, `services/`, `constants/`.
+Source code lives in `src/` and is organised into modules. Each module represents an entity (business or technical) and typically contains: `components/`, `screens/`, `types/`, `hooks/`, `services/`, `graphql/`.
 
 Current modules:
 
 - **auth** — Google Sign-In flow, AuthContext, AuthProvider, GraphQL mutations/queries
 - **user** — user entity types
-- **common** — shared components, utils, Redux store, Apollo client, token storage
+- **common** — shared components, utils, Apollo client, token storage
 - **navigation** — app/auth/main navigators
 - **i18n** — i18next setup, locale files, TypeScript augmentation
 
@@ -58,27 +57,27 @@ Current modules:
 | `@user` | `src/user` |
 | `@common` | `src/common` |
 | `@navigation` | `src/navigation` |
-| `@gql` | `src/gql` (generated) |
+| `@gql` | `src/gql` (generated — do not edit) |
 
 ### GraphQL
 
 Apollo Client 4 is set up in `src/common/api/apolloClient.ts`. It uses `setContext` to attach `Authorization: Bearer <token>` from AsyncStorage on every request.
 
-GraphQL documents live in `src/auth/graphql/`. Types are auto-generated — never write them by hand.
+GraphQL documents live in `src/auth/graphql/`. Types are **auto-generated** — never write them by hand.
 
 ```bash
-npm run codegen   # regenerate src/gql/ from backend schema.gql
+npm run codegen   # regenerate src/gql/ from ../ambry_backend/src/schema.gql
 ```
 
-`codegen.ts` points directly at `../ambry_backend/src/schema.gql`. Re-run codegen whenever the backend schema changes.
+Re-run codegen whenever the backend schema changes. `src/gql/` is gitignored.
 
 ### i18n
 
-Natural language keys — the English text is the key and the value. Other locales map the same key to translated text.
+Natural language keys — the English text is both the key and the default value. Other locales map the same key to a translated string.
 
 ```tsx
 const { t } = useTranslation();
-t('Welcome to Ambry')  // key and English value are the same
+t('Welcome to Ambry')
 ```
 
 ```bash
@@ -90,7 +89,7 @@ npm run i18n:extract  # scan src/ for t() calls, update src/i18n/locales/en.json
 To add a new language:
 1. Add locale code to `locales` array in `i18next-parser.config.js`
 2. Add the locale resource in `src/i18n/i18n.ts`
-3. Run `npm run i18n:extract` — new locale file is created with empty values
+3. Run `npm run i18n:extract` — new locale file is generated with empty values
 
 ### Auth flow
 
@@ -118,10 +117,11 @@ The backend is a separate NestJS repo. These are the core entities shared across
 
 | Entity | Key fields |
 |---|---|
-| User | id, email, name |
-| Container | id, name, qr_code, user_id — physical storage unit with a printed QR code |
-| Product | id, name, category, default_unit — canonical product definition |
-| Item | id, product_id, container_id, quantity, unit, expiration_date — physical instance of a product in a container |
+| User | id, email, name, photo |
+| UserIdentity | id, provider, providerId, userId — federated identity linking User to OAuth providers |
+| Container | id, name, qrCode, userId — physical storage unit with a printed QR code |
+| Product | id, name, category, defaultUnit — canonical product definition |
+| Item | id, productId, containerId, quantity, unit, expirationDate — physical instance of a product in a container |
 
 ### Entity rules
 
